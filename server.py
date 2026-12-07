@@ -262,8 +262,9 @@ def create_sleep_summary(hours: float = 12.0):
                     },
                     {"role": "user", "content": prompt},
                 ],
-                temperature=0.3,
-                max_tokens=1024,
+                temperature=0.2,
+                max_tokens=250,
+                extra_body={"chat_template_kwargs": {"enable_thinking": False}},
             )
             raw_text = resp.choices[0].message.content or ""
             clean_text = re.sub(r"<think>.*?</think>", "", raw_text, flags=re.DOTALL).strip()

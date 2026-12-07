@@ -32,7 +32,7 @@ Definitions:
   - "side": resting on one shoulder and hip.
   - "stomach": chest and stomach against the mattress, with the back or shoulder blades facing upward (even if the head is turned to the side).
   - "upright_or_climbing": standing or climbing against the crib rails.
-- "face_covered": true only if a blanket or object covers the nose and mouth.
+- "face_covered": true if a blanket, pillow, or loose bedding covers or rests against the baby's head, face, nose, or mouth; otherwise false.
 # Add to Definitions & Alert Rules in SYSTEM_PROMPT:
 - "climbing_crib": true if the baby is awake and gripping, pulling up on, or climbing the crib rails/slats; otherwise false.
 - Alert priority:
