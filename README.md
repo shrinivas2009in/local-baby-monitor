@@ -10,22 +10,20 @@ flowchart LR
     FastAPI -->|Base64 Frame<br/>Every 10s| VLM[AMD Lemonade Server<br/>Qwen3.5-4B-GGUF]
     VLM -->|Structured JSON<br/>Posture & Airway| Rules[Deterministic Safety Rules<br/>vision_check.py]
     Rules -->|Log Events| DB[(SQLite<br/>data/monitor.db)]
-    DB -->|Sleep History| LLM[AMD Lemonade Server<br/>Qwen3.5-9B-GGUF]
+    DB -->|Sleep History| VLM
     FastAPI <-->|LAN Polling & Web Audio| UI[Mobile / Desktop Dashboard<br/>static/index.html]
 ```
 
 ## Key Features
 - **Zero-Cloud Privacy:** All inference runs locally via the OpenAI-compatible AMD Lemonade API (`http://localhost:13305/api/v1`).
-- **Multi-Model Orchestration:**
-  - **`Qwen3.5-4B-GGUF`** evaluates overhead crib frames for sleep state, torso posture, head orientation, airway obstruction, and crib-rail climbing.
-  - **`Qwen3.5-9B-GGUF`** synthesizes SQLite event logs into concise overnight or shift-change sleep summaries on demand.
-- **Deterministic Safety Prioritization:** Separates objective visual classification from rule-based urgent alerting (`climbing_crib` > `face_covered` > `stomach_sleeping`).
+- **Unified Multimodal Model (`Qwen3.5-4B-GGUF`):** Uses a single warm `Qwen3.5-4B-GGUF` model in AMD Lemonade for both continuous overhead crib vision checks and on-demand sleep summaries—eliminating cold model-swap delays and keeping memory usage low (~3.6 GB).
+- **Deterministic Safety Prioritization:** Separates objective visual classification (`sleep_state`, `torso_posture`, `head_orientation`, `face_covered`, `loose_blanket`, `climbing_crib`) from rule-based urgent alerting (`climbing_crib` > `face_covered` > `loose_blanket` > `stomach_sleeping`).
 - **LAN Dashboard & Web Audio Siren:** Responsive dark-mode UI accessible from any phone or laptop on your home Wi-Fi with instant Web Audio alarms.
 
 ## Quick Start
 
 ### 1. Prerequisites
-- **AMD Lemonade Server** running locally on `http://localhost:13305` with `Qwen3.5-4B-GGUF` and `Qwen3.5-9B-GGUF` pulled.
+- **AMD Lemonade Server** running locally on `http://localhost:13305` with `Qwen3.5-4B-GGUF` pulled (`lemonade pull Qwen3.5-4B-GGUF`).
 - Python 3.11+
 
 ### 2. Install & Configure
