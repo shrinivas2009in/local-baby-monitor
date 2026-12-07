@@ -1,0 +1,621 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Local AI Baby Monitor</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --ok: #22c55e;
+      --info: #f59e0b;
+      --urgent: #ef4444;
+      --urgent-bg: rgba(239, 68, 68, 0.18);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 16px;
+    }
+
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--card-border);
+    }
+
+    header h1 {
+      font-size: 1.35rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .live-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--ok);
+      box-shadow: 0 0 8px var(--ok);
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.35; }
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--card-border);
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    button:hover:not(:disabled) {
+      background: #273549;
+      border-color: var(--accent);
+    }
+
+    button:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    button.primary {
+      background: #0284c7;
+      border-color: #0369a1;
+    }
+
+    button.primary:hover:not(:disabled) {
+      background: #0369a1;
+    }
+
+    /* Alert Banner */
+    .alert-banner {
+      display: none;
+      padding: 14px 16px;
+      border-radius: 10px;
+      font-weight: 600;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .alert-banner.urgent {
+      display: flex;
+      background: var(--urgent-bg);
+      border: 2px solid var(--urgent);
+      color: #fecaca;
+      animation: flashUrgent 1.2s infinite;
+    }
+
+    .alert-banner.info {
+      display: flex;
+      background: rgba(245, 158, 11, 0.16);
+      border: 1px solid var(--info);
+      color: #fde68a;
+    }
+
+    @keyframes flashUrgent {
+      0%, 100% { box-shadow: 0 0 0 rgba(239, 68, 68, 0); }
+      50% { box-shadow: 0 0 18px rgba(239, 68, 68, 0.55); }
+    }
+
+    /* Main Grid */
+    .grid {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 16px;
+    }
+
+    @media (max-width: 768px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .card-title {
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      font-weight: 700;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .video-wrap {
+      position: relative;
+      background: #020617;
+      border-radius: 8px;
+      overflow: hidden;
+      aspect-ratio: 4 / 3;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .video-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .frame-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    /* Status Metrics */
+    .status-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .metric {
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid var(--card-border);
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+
+    .metric-label {
+      font-size: 0.75rem;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+
+    .metric-value {
+      font-size: 1.05rem;
+      font-weight: 700;
+      margin-top: 2px;
+      text-transform: capitalize;
+    }
+
+    .val-ok { color: var(--ok); }
+    .val-warn { color: var(--info); }
+    .val-danger { color: var(--urgent); }
+
+    .reason-box {
+      background: rgba(15, 23, 42, 0.65);
+      border-left: 3px solid var(--accent);
+      padding: 10px 12px;
+      border-radius: 6px;
+      font-size: 0.92rem;
+      color: #e2e8f0;
+    }
+
+    /* Summary Box */
+    .summary-output {
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid var(--card-border);
+      border-radius: 8px;
+      padding: 12px;
+      font-size: 0.92rem;
+      white-space: pre-wrap;
+      color: #e2e8f0;
+      min-height: 64px;
+    }
+
+    /* Timeline */
+    .timeline {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 320px;
+      overflow-y: auto;
+    }
+
+    .event-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid var(--card-border);
+      font-size: 0.88rem;
+    }
+
+    .event-row.urgent {
+      border-color: var(--urgent);
+      background: rgba(239, 68, 68, 0.1);
+    }
+
+    .event-row.info {
+      border-color: var(--info);
+    }
+
+    .event-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .badges {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      background: #334155;
+      text-transform: uppercase;
+    }
+
+    .badge.urgent { background: var(--urgent); color: #fff; }
+    .badge.info { background: var(--info); color: #0f172a; }
+    .badge.asleep { background: #1d4ed8; color: #dbeafe; }
+
+    .event-time {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1><span class="live-dot"></span> Local AI Baby Monitor</h1>
+      <div class="header-actions">
+        <button id="audioToggleBtn" onclick="toggleAudio()">🔇 Enable Alarm Sound</button>
+        <button id="checkNowBtn" onclick="triggerCheckNow()">⚡ Analyze Now</button>
+      </div>
+    </header>
+
+    <!-- Dynamic Alert Banner -->
+    <div id="alertBanner" class="alert-banner">
+      <span id="alertText">Alert</span>
+      <button onclick="dismissAlert()">Dismiss</button>
+    </div>
+
+    <!-- Top Grid: Live Feed + Current Safety Status -->
+    <div class="grid">
+      <div class="card">
+        <div class="card-title">
+          <span>Nursery Camera Feed</span>
+          <span id="connStatus">Connecting...</span>
+        </div>
+        <div class="video-wrap">
+          <img id="liveFrame" src="/api/frame" alt="Live crib camera view" />
+        </div>
+        <div class="frame-meta">
+          <span>Refresh: every 2s (100% Local LAN)</span>
+          <span id="lastChecked">Last AI check: --</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Current Safety Status</div>
+        <div class="status-grid">
+          <div class="metric">
+            <div class="metric-label">Sleep State</div>
+            <div id="sleepState" class="metric-value">--</div>
+          </div>
+          <div class="metric">
+            <div class="metric-label">Posture</div>
+            <div id="posture" class="metric-value">--</div>
+          </div>
+          <div class="metric">
+            <div class="metric-label">Airway / Face</div>
+            <div id="faceCovered" class="metric-value">--</div>
+          </div>
+          <div class="metric">
+            <div class="metric-label">Crib Rail</div>
+            <div id="climbingCrib" class="metric-value">--</div>
+          </div>
+        </div>
+        <div class="card-title" style="margin-top: 4px;">Vision Model Observation</div>
+        <div id="reasonText" class="reason-box">Waiting for first vision analysis...</div>
+      </div>
+    </div>
+
+    <!-- Morning Sleep Summary Card -->
+    <div class="card">
+      <div class="card-title">
+        <span>Overnight Sleep Summary (Qwen3.5-9B Local)</span>
+        <button id="summaryBtn" class="primary" onclick="generateSummary()">Generate Summary</button>
+      </div>
+      <div id="summaryOutput" class="summary-output">Click "Generate Summary" to summarize sleep duration, wake-ups, and safety events from SQLite history.</div>
+    </div>
+
+    <!-- Event History Timeline -->
+    <div class="card">
+      <div class="card-title">
+        <span>Recent Activity Log</span>
+        <span id="eventCount">0 events</span>
+      </div>
+      <div id="timeline" class="timeline">
+        <div class="event-row">No events logged yet.</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let audioEnabled = false;
+    let audioCtx = null;
+    let dismissedEventId = null;
+    let lastLatest = null;
+    let lastAlarmAt = 0;
+
+    async function toggleAudio() {
+      const btn = document.getElementById("audioToggleBtn");
+      if (!audioEnabled) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!audioCtx) {
+          audioCtx = new AudioContextClass();
+        }
+        if (audioCtx.state === "suspended") {
+          await audioCtx.resume();
+        }
+        audioEnabled = true;
+        btn.textContent = "🔊 Alarm Sound On";
+
+        // Audible confirmation beep
+        playChime(660, 0.16, 0);
+
+        // If an urgent alert is already active on screen, play immediately
+        if (lastLatest && lastLatest.alert_level === "urgent") {
+          lastAlarmAt = 0;
+          playUrgentAlarm();
+        }
+      } else {
+        audioEnabled = false;
+        btn.textContent = "🔇 Enable Alarm Sound";
+      }
+    }
+
+    function playChime(freq = 880, duration = 0.25, delaySec = 0) {
+      if (!audioEnabled || !audioCtx || audioCtx.state !== "running") return;
+      const now = audioCtx.currentTime + delaySec;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(freq, now);
+
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.exponentialRampToValueAtTime(0.45, now + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + duration);
+    }
+
+    function playUrgentAlarm() {
+      if (!audioEnabled) return;
+      const now = Date.now();
+      if (now - lastAlarmAt < 6000) return;
+      lastAlarmAt = now;
+      playChime(880, 0.20, 0.0);
+      playChime(880, 0.20, 0.28);
+      playChime(1046, 0.30, 0.56);
+    }
+
+    function dismissAlert() {
+      const banner = document.getElementById("alertBanner");
+      dismissedEventId = banner.dataset.eventId || null;
+      banner.className = "alert-banner";
+    }
+
+    function formatTime(isoStr) {
+      if (!isoStr) return "--";
+      const d = new Date(isoStr);
+      return isNaN(d) ? isoStr : d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+    }
+
+    function formatLabel(val) {
+      return (val || "unknown").replaceAll("_", " ");
+    }
+
+    function refreshFrame() {
+      const img = document.getElementById("liveFrame");
+      const nextImg = new Image();
+      nextImg.onload = () => {
+        img.src = nextImg.src;
+        setTimeout(refreshFrame, 2000);
+      };
+      nextImg.onerror = () => {
+        setTimeout(refreshFrame, 3000);
+      };
+      nextImg.src = `/api/frame?t=${Date.now()}`;
+    }
+
+    function renderStatus(latest) {
+      if (!latest) return;
+      lastLatest = latest;
+
+      document.getElementById("lastChecked").textContent = `Last AI check: ${formatTime(latest.timestamp)}`;
+      document.getElementById("sleepState").textContent = formatLabel(latest.sleep_state);
+
+      const postureEl = document.getElementById("posture");
+      postureEl.textContent = formatLabel(latest.posture);
+      postureEl.className = "metric-value " + (latest.posture === "stomach" ? "val-danger" : "val-ok");
+
+      const faceEl = document.getElementById("faceCovered");
+      if (latest.face_covered || latest.head_orientation === "facing_down") {
+        faceEl.textContent = latest.face_covered ? "COVERED" : "FACE DOWN";
+        faceEl.className = "metric-value val-danger";
+      } else if (latest.posture === "stomach") {
+        faceEl.textContent = "AT RISK (PRONE)";
+        faceEl.className = "metric-value val-danger";
+      } else {
+        faceEl.textContent = "Clear";
+        faceEl.className = "metric-value val-ok";
+      }
+
+      const climbEl = document.getElementById("climbingCrib");
+      climbEl.textContent = latest.climbing_crib ? "CLIMBING" : "Safe";
+      climbEl.className = "metric-value " + (latest.climbing_crib ? "val-danger" : "val-ok");
+
+      document.getElementById("reasonText").textContent = latest.reason || "No explanation provided.";
+
+      const banner = document.getElementById("alertBanner");
+      const alertText = document.getElementById("alertText");
+      const eventKey = String(latest.id || latest.timestamp);
+
+      if (latest.alert_level === "urgent" && dismissedEventId !== eventKey) {
+        banner.className = "alert-banner urgent";
+        banner.dataset.eventId = eventKey;
+        alertText.textContent = `🚨 URGENT SAFETY ALERT (${formatLabel(latest.alert_type).toUpperCase()}): ${latest.reason}`;
+        playUrgentAlarm();
+      } else if (latest.alert_level === "info" && dismissedEventId !== eventKey) {
+        banner.className = "alert-banner info";
+        banner.dataset.eventId = eventKey;
+        alertText.textContent = `ℹ️ UPDATE (${formatLabel(latest.alert_type)}): ${latest.reason}`;
+      } else if (latest.alert_level === "none") {
+        banner.className = "alert-banner";
+      }
+    }
+
+    function renderTimeline(events) {
+      const container = document.getElementById("timeline");
+      document.getElementById("eventCount").textContent = `${events.length} events`;
+
+      if (!events.length) {
+        container.innerHTML = `<div class="event-row">No events logged yet.</div>`;
+        return;
+      }
+
+      container.innerHTML = events.map(ev => {
+        const levelClass = ev.alert_level !== "none" ? ev.alert_level : "";
+        const alertBadge = ev.alert_level !== "none"
+          ? `<span class="badge ${ev.alert_level}">${formatLabel(ev.alert_type)}</span>`
+          : "";
+        return `
+          <div class="event-row ${levelClass}">
+            <div class="event-top">
+              <div class="badges">
+                <span class="badge ${ev.sleep_state === "asleep" ? "asleep" : ""}">${formatLabel(ev.sleep_state)}</span>
+                <span class="badge">${formatLabel(ev.posture)}</span>
+                ${alertBadge}
+              </div>
+              <span class="event-time">${formatTime(ev.timestamp)}</span>
+            </div>
+            <div>${ev.reason || ""}</div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    async function pollDashboard() {
+      try {
+        const res = await fetch(`/api/status?t=${Date.now()}`, { cache: "no-store" });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+
+        document.getElementById("connStatus").textContent = "● Connected";
+        document.getElementById("connStatus").style.color = "var(--ok)";
+
+        const latest = data.latest !== undefined ? data.latest : data;
+        renderStatus(latest);
+
+        if (Array.isArray(data.events)) {
+          renderTimeline(data.events);
+        }
+      } catch (err) {
+        console.error("Dashboard poll failed:", err);
+        document.getElementById("connStatus").textContent = `○ Error: ${err.message}`;
+        document.getElementById("connStatus").style.color = "var(--urgent)";
+      }
+    }
+
+    async function triggerCheckNow() {
+      const btn = document.getElementById("checkNowBtn");
+      btn.disabled = true;
+      btn.textContent = "Analyzing...";
+      try {
+        await fetch("/api/check", { method: "POST" });
+        refreshFrame();
+        await pollDashboard();
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "⚡ Analyze Now";
+      }
+    }
+
+    async function generateSummary() {
+      const btn = document.getElementById("summaryBtn");
+      const out = document.getElementById("summaryOutput");
+      btn.disabled = true;
+      btn.textContent = "Generating...";
+      out.textContent = "Swapping to Qwen3.5-9B-GGUF via Lemonade and summarizing sleep history...";
+      try {
+        const res = await fetch("/api/summary", { method: "POST" });
+        const data = await res.json();
+        out.textContent = data.summary || data.error || "No summary returned.";
+      } catch (err) {
+        out.textContent = `Failed to generate summary: ${err.message}`;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Generate Summary";
+      }
+    }
+
+    refreshFrame();
+    setInterval(pollDashboard, 3000);
+    pollDashboard();
+  </script>
+</body>
+</html>
