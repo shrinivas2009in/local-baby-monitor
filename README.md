@@ -17,7 +17,7 @@ flowchart LR
 ## Key Features
 - **Zero-Cloud Privacy:** All inference runs locally via the OpenAI-compatible AMD Lemonade API (`http://localhost:13305/api/v1`).
 - **Unified Multimodal Model (`Qwen3.5-4B-GGUF`):** Uses a single warm `Qwen3.5-4B-GGUF` model in AMD Lemonade for both continuous overhead crib vision checks and on-demand sleep summaries—eliminating cold model-swap delays and keeping memory usage low (~3.6 GB).
-- **Deterministic Safety Prioritization:** Separates objective visual classification (`sleep_state`, `torso_posture`, `head_orientation`, `face_covered`, `loose_blanket`, `climbing_crib`) from rule-based urgent alerting (`climbing_crib` > `face_covered` > `loose_blanket` > `stomach_sleeping`).
+- **Deterministic Safety Prioritization:** Separates objective visual classification (`sleep_state`, `torso_posture`, `head_orientation`, `face_covered`, `climbing_crib`) from rule-based urgent alerting (`climbing_crib` > `face_covered` > `stomach_sleeping`).
 - **LAN Dashboard & Web Audio Siren:** Responsive dark-mode UI accessible from any phone or laptop on your home Wi-Fi with instant Web Audio alarms.
 
 ## Quick Start
